@@ -1,0 +1,4 @@
+__pycache__/
+venv/
+runner/
+.DS_Store
