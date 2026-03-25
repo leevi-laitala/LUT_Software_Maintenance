@@ -7,20 +7,27 @@ import os
 import tempfile
 
 class billClass:
-    def __init__(self,root):
+    def _init_window(self, root):
         self.root=root
         self.root.geometry("1350x700+110+80")
-        self.root.resizable(False,False)
+        self.root.resizable(False, False)
         self.root.config(bg="white")
-        self.cart_list=[]
-        self.chk_print=0
 
+        self._construct_titlerow(root)
+
+    def _construct_titlerow(self, root):
         #------------- title --------------
         self.icon_title=PhotoImage(file="images/logo1.png")
         title=Label(self.root,text="Inventory Management System",image=self.icon_title,compound=LEFT,font=("times new roman",40,"bold"),bg="#010c48",fg="white",anchor="w",padx=20).place(x=0,y=0,relwidth=1,height=70)
 
         #------------ logout button -----------
         btn_logout=Button(self.root,text="Logout",font=("times new roman",15,"bold"),bg="yellow",cursor="hand2").place(x=1150,y=10,height=50,width=150)
+
+    def __init__(self,root):
+        self.cart_list=[]
+        self.chk_print=0
+
+        self._init_window(root)
 
         #------------ clock -----------------
         self.lbl_clock=Label(self.root,text="Welcome to Inventory Management System\t\t Date: DD:MM:YYYY\t\t Time: HH:MM:SS",font=("times new roman",15),bg="#4d636d",fg="white")
