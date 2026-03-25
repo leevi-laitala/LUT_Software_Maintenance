@@ -133,26 +133,24 @@ class IMS:
 
     def update_content(self):
         con = dbmanager.connection_get()
+        cur = con.cursor()
 
-        with con:
-            cur = con.cursor()
+        try:
+            cur.execute("select * from product")
+            product = cur.fetchall()
 
-            try:
-                cur.execute("select * from product")
-                product = cur.fetchall()
+            cur.execute("select * from category")
+            category = cur.fetchall()
 
-                cur.execute("select * from category")
-                category = cur.fetchall()
+            cur.execute("select * from employee")
+            employee = cur.fetchall()
 
-                cur.execute("select * from employee")
-                employee = cur.fetchall()
-
-                cur.execute("select * from supplier")
-                supplier = cur.fetchall()
-            except sqlite3.OperationalError as e:
-                messagebox.showerror("Sqlite error", e, parent=self.root)
-            except Exception as e:
-                messagebox.showerror("Error", e, parent=self.root)
+            cur.execute("select * from supplier")
+            supplier = cur.fetchall()
+        except sqlite3.OperationalError as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+        except Exception as e:
+            messagebox.showerror("Error", e, parent=self.root)
 
         self.lbl_product.config(text=f"Total Product\n[ {len(product)} ]")
         self.lbl_category.config(text=f"Total Category\n[ {len(category)} ]")

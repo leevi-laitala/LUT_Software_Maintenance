@@ -1,13 +1,12 @@
 from tkinter import *
-from PIL import Image, ImageTk
 from tkinter import ttk, messagebox
 
 import sqlite3
 import imsutil
+import dbmanager
 
 class supplierClass:
     def __init__(self, root):
-        self.var_searchby = StringVar()
         self.var_searchtxt = StringVar()
         self.var_sup_invoice = StringVar()
         self.var_name = StringVar()
@@ -27,6 +26,7 @@ class supplierClass:
         self._win_construct_header()
         self._win_construct_search()
         self._win_construct_form()
+        self._win_construct_details()
 
     def _win_construct_header(self) -> None:
         title = Label(self.root, text="Supplier Details",
@@ -50,60 +50,29 @@ class supplierClass:
     def _win_construct_form(self) -> None:
         lbl_i = 0
 
-        def add_form(label_text: str, entry_txt_var, wh: tuple):
+        def add_form(label_text: str, entry_txt_var):
             nonlocal lbl_i
-            offset = 40
+            offset, f = 40, ("goudy old style", 15)
 
-            lbl = Label(self.root, text=label_text,
-                        font=("goudy old style", 15), bg="white")
+            lbl = Label(self.root, text=label_text, font=f, bg="white")
             lbl.place(x=50, y=80 + offset * lbl_i)
 
             entry = Entry(self.root, textvariable=entry_txt_var, 
-                          font=("goudy old style", 15), bg="lightyellow")
+                          font=f, bg="lightyellow")
             entry.place(x=180, y=80 + offset * lbl_i, width=180)
-
-            #return lbl, entry
+            
+            lbl_i += 1
 
         add_form("Invoice No.", self.var_sup_invoice)
         add_form("Name", self.var_name)
         add_form("Contact", self.var_contact)
-        add_form("Description", self.var_sup_invoice)
 
-        ##---------- row 1 ----------------
-        #lbl_supplier_invoice = Label(self.root, text="Invoice No.", font=("goudy old style", 15), bg="white")
-        #lbl_supplier.place(x=50,y=80)
-
-        #txt_supplier_invoice = Entry(self.root, textvariable=self.var_sup_invoice, 
-        #                             font=("goudy old style", 15),
-        #                             bg="lightyellow")
-        #txt_supplier_invoice.place(x=180, y=80, width=180)
-        #
-        ##---------- row 2 ----------------
-        #lbl_name = Label(self.root, text="Name", font=("goudy old style", 15),
-        #                 bg="white")
-        #lbl_name.place(x=50, y=120)
-        #txt_name = Entry(self.root, textvariable=self.var_name,
-        #                 font=("goudy old style", 15), bg="lightyellow")
-        #txt_name.place(x=180, y=120, width=180)
-        #
-        ##---------- row 3 ----------------
-        #lbl_contact = Label(self.root, text="Contact",
-        #                    font=("goudy old style", 15), bg="white")
-        #lbl_contact.place(x=50, y=160)
-
-        #txt_contact = Entry(self.root, textvariable=self.var_contact,
-        #                    font=("goudy old style", 15), bg="lightyellow")
-        #txt_contact.place(x=180, y=160, width=180)
-        
-        #---------- row 4 ----------------
-        lbl_desc = Label(self.root, text="Description",
-                         font=("goudy old style", 15), bg="white")
-        lbl_desc.place(x=50, y=200)
+        _ = Label(self.root, text="Description",
+                  font=("goudy old style", 15), bg="white").place(x=50, y=200)
 
         self.txt_desc = Text(self.root, font=("goudy old style", 15), 
                              bg="lightyellow")
         self.txt_desc.place(x=180, y=200, width=470, height=120)
-        
 
         btn_i = 0
         def add_button(buttontext: str, color: str, callback):
@@ -114,188 +83,153 @@ class supplierClass:
             btn = Button(self.root,
                          text=buttontext,
                          command=callback,
-                         font=("goudy old style",15),
-                         bg=color,fg="white",cursor="hand2")
+                         font=("goudy old style", 15),
+                         bg=color, fg="white", cursor="hand2")
+
             btn.place(x=180 + btn_i * offset, y=370, width=110, height=35)
 
             btn_i += 1
 
             return btn
 
-        btn_add = add_button("Save", "#2196f3")
-        btn_update = add_button("Update", "#4caf50")
-        btn_delete = add_button("Delete", "#f44336")
-        btn_clear = add_button("Clear", "#607d8b")
+        btn_add = add_button("Save", "#2196f3", self.add)
+        btn_update = add_button("Update", "#4caf50", self.update)
+        btn_delete = add_button("Delete", "#f44336", self.delete)
+        btn_clear = add_button("Clear", "#607d8b", self.clear)
 
     def _win_construct_details(self) -> None:
-        sup_frame=Frame(self.root, bd=3, relief=RIDGE)
+        sup_frame = Frame(self.root, bd=3, relief=RIDGE)
         sup_frame.place(x=700, y=120, width=380, height=350)
 
-        scrolly=Scrollbar(sup_frame, orient=VERTICAL)
-        scrollx=Scrollbar(sup_frame, orient=HORIZONTAL)\
-        
-        self.SupplierTable=ttk.Treeview(sup_frame, columns=("invoice", "name", "contact", "desc"), yscrollcommand=scrolly.set, xscrollcommand=scrollx.set)
-        scrollx.pack(side=BOTTOM, fill=X)
-        scrolly.pack(side=RIGHT, fill=Y)
-        scrollx.config(command=self.SupplierTable.xview)
-        scrolly.config(command=self.SupplierTable.yview)
-        self.SupplierTable.heading("invoice", text="Invoice")
-        self.SupplierTable.heading("name", text="Name")
-        self.SupplierTable.heading("contact", text="Contact")
-        self.SupplierTable.heading("desc", text="Description")
-        self.SupplierTable["show"]="headings"
-        self.SupplierTable.column("invoice", width=90)
-        self.SupplierTable.column("name", width=100)
-        self.SupplierTable.column("contact", width=100)
-        self.SupplierTable.column("desc", width=100)
-        
+        table = [
+            ("invoice", "Invoice", 90),
+            ("name", "Name", 100),
+            ("contact", "Contact", 100),
+            ("desc", "Description", 100),
+        ]
+
+        self.SupplierTable = imsutil.construct_scrollable_table(sup_frame, table)
+
         self.SupplierTable.pack(fill=BOTH, expand=1)
         self.SupplierTable.bind("<ButtonRelease-1>", self.get_data)
 
     def add(self) -> None:
         if self.var_sup_invoice.get() == "":
-            messagebox.showerror("Error", "Invoice must be required", parent=self.root)
+            messagebox.showerror("Error", "Invoice is required", parent=self.root)
             return
 
-        con = connection_get()
-        
-        with con:
-            cur = con.cursor()
+        con = dbmanager.connection_get()
+        cur = con.cursor()
 
-            try:
-                cur.execute("select * from supplier where invoice=?", (self.var_sup_invoice.get(),))
-                row = cur.fetchone()
-            except sqlite3.OperationalError as e:
-                messagebox.showerror("Sqlite error", e, parent=self.root)
-            except Exception as ex:
-                messagebox.showerror("Error", f"Error due to : {str(ex)}")
+        row = self._fetch_invoice(self.var_sup_invoice.get())
 
-            if row != None:
-                messagebox.showerror("Error", "Invoice no. is already assigned", parent=self.root)
-                return
+        if row is not None:
+            messagebox.showerror("Error", "Invoice no. is already assigned", parent=self.root)
+            return
 
-            try:
+        try:
+            with con:
                 cur.execute("insert into supplier(invoice,name,contact,desc) values(?,?,?,?)",(
                             self.var_sup_invoice.get(),
                             self.var_name.get(),
                             self.var_contact.get(),
                             self.txt_desc.get('1.0', END)))
-                con.commit()
-            except sqlite3.OperationalError as e:
-                messagebox.showerror("Sqlite error", e, parent=self.root)
-            except Exception as ex:
-                messagebox.showerror("Error",f"Error due to : {str(ex)}")
+        except sqlite3.OperationalError as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+        except Exception as ex:
+            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+            return
 
-        messagebox.showinfo("Success","Supplier Added Successfully",parent=self.root)
+        messagebox.showinfo("Success", "Supplier Added Successfully", parent=self.root)
 
         self.clear()
         self.show()
 
     def show(self) -> None:
-        con = connection_get()
+        rows = []
 
-        with con:
-            cur = con.cursor()
+        con = dbmanager.connection_get()
+        cur = con.cursor()
 
-            try:
-                cur.execute("select * from supplier")
-                rows = cur.fetchall()
+        try:
+            cur.execute("select * from supplier")
+            rows = cur.fetchall()
+        except sqlite3.OperationalError as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+        except Exception as ex:
+            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+            return
 
-            except sqlite3.OperationalError as e:
-                messagebox.showerror("Sqlite error", e, parent=self.root)
-            except Exception as ex:
-                messagebox.showerror("Error", f"Error due to : {str(ex)}")
-
+        # Clear table
         self.SupplierTable.delete(*self.SupplierTable.get_children())
         
+        # Add fetched data to the table
         for row in rows:
             self.SupplierTable.insert('', END, values=row)
 
-    def get_data(self, ev) -> None:
-        f = self.SupplierTable.focus()
-        content = (self.SupplierTable.item(f))
-        row = content['values']
-        self.var_sup_invoice.set(row[0])
-        self.var_name.set(row[1])
-        self.var_contact.set(row[2])
-        self.txt_desc.delete('1.0', END)
-        self.txt_desc.insert(END,row[3])
-
     def update(self) -> None:
-        con = connection_get()
+        if self.var_sup_invoice.get() == "":
+            messagebox.showerror("Error", "Invoice is required", parent=self.root)
+            return
 
-        with con:
-            cur = con.cursor()
-            if self.var_sup_invoice.get() == "":
-                messagebox.showerror("Error", "Invoice must be required", parent=self.root)
-                return
+        con = dbmanager.connection_get()
+        cur = con.cursor()
 
-            cur.execute("select * from supplier where invoice=?", (self.var_sup_invoice.get(),))
-            row = cur.fetchone()
+        row = self._fetch_invoice(self.var_sup_invoice.get())
 
-            if row == None:
-                messagebox.showerror("Error", "Invalid Invoice No.", parent=self.root)
-                return
+        if row is None:
+            messagebox.showerror("Error", "Invalid Invoice No.", parent=self.root)
+            return
 
-            try:
+        try:
+            with con:
                 cur.execute("update supplier set name=?,contact=?,desc=? where invoice=?", (
-                    self.var_name.get(),
-                    self.var_contact.get(),
-                    self.txt_desc.get('1.0', END),
-                    self.var_sup_invoice.get()))
-
-                con.commit()
-            except sqlite3.OperationalError as e:
-                messagebox.showerror("Sqlite error", e, parent=self.root)
-                return
-            except Exception as ex:
-                messagebox.showerror("Error", f"Error due to : {str(ex)}")
-                return
+                            self.var_name.get(),
+                            self.var_contact.get(),
+                            self.txt_desc.get('1.0', END),
+                            self.var_sup_invoice.get()))
+        except sqlite3.OperationalError as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+        except Exception as ex:
+            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+            return
 
         messagebox.showinfo("Success","Supplier Updated Successfully", parent=self.root)
 
         self.show()
 
     def delete(self) -> None:
-        con = connection_get()
-        
-        with con:
-            cur = con.cursor()
-            if self.var_sup_invoice.get() == "":
-                messagebox.showerror("Error","Invoice No. must be required", parent=self.root)
-                return
+        if self.var_sup_invoice.get() == "":
+            messagebox.showerror("Error","Invoice No. is required", parent=self.root)
+            return
 
-            try:
-                cur.execute("Select * from supplier where invoice=?", (self.var_sup_invoice.get(),))
-                row=cur.fetchone()
-            except sqlite3.OperationalError as e:
-                messagebox.showerror("Sqlite error", e, parent=self.root)
-                return
-            except Exception as ex:
-                messagebox.showerror("Error", f"Error due to : {str(ex)}")
-                return
+        con = dbmanager.connection_get()
+        cur = con.cursor()
 
-            if row==None:
-                messagebox.showerror("Error","Invalid Invoice No.", parent=self.root)
-                return
+        row = self._fetch_invoice(self.var_sup_invoice.get())
 
-            op = messagebox.askyesno("Confirm","Do you really want to delete?", parent=self.root)
+        if row is None:
+            messagebox.showerror("Error","Invalid Invoice No.", parent=self.root)
+            return
 
-            if not op:
-                return
+        if not messagebox.askyesno("Confirm","Do you really want to delete?", parent=self.root):
+            return
 
-            try:
+        try:
+            with con:
                 cur.execute("delete from supplier where invoice=?", (self.var_sup_invoice.get(),))
-                con.commit()
-            except sqlite3.OperationalError as e:
-                messagebox.showerror("Sqlite error", e, parent=self.root)
-                return
-            except Exception as ex:
-                messagebox.showerror("Error", f"Error due to : {str(ex)}")
-                return
+        except sqlite3.OperationalError as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+        except Exception as ex:
+            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+            return
 
-            messagebox.showinfo("Delete", "Supplier Deleted Successfully", parent=self.root)
-            self.clear()
+        messagebox.showinfo("Delete", "Supplier deleted Successfully", parent=self.root)
+        self.clear()
 
     def clear(self) -> None:
         self.var_sup_invoice.set("")
@@ -306,31 +240,41 @@ class supplierClass:
         self.show()
 
     def search(self) -> None:
-        con = connection_get()
-
-        with con:
-            cur = con.cursor()
-            if self.var_searchtxt.get() == "":
-                messagebox.showerror("Error","Invoice No. should be required", parent=self.root)
-                return
-
-            try:
-                cur.execute("select * from supplier where invoice=?", (self.var_searchtxt.get(),))
-                row = cur.fetchone()
-            except sqlite3.OperationalError as e:
-                messagebox.showerror("Sqlite error", e, parent=self.root)
-                return
-            except Exception as ex:
-                messagebox.showerror("Error", f"Error due to : {str(ex)}")
-                return
-
-        if row != None:
-            self.SupplierTable.delete(*self.SupplierTable.get_children())
-            self.SupplierTable.insert('', END, values=row)
+        if self.var_searchtxt.get() == "":
+            messagebox.showerror("Error","Invoice No. is required", parent=self.root)
             return
-        
-        messagebox.showerror("Error", "No record found!!!", parent=self.root)
 
+        con = dbmanager.connection_get()
+
+        row = self._fetch_invoice(self.var_searchtxt.get())
+
+        if row is None:
+            messagebox.showerror("Error", "No record found!", parent=self.root)
+            return
+
+        self.SupplierTable.delete(*self.SupplierTable.get_children())
+        self.SupplierTable.insert('', END, values=row)
+
+    def _fetch_invoice(self, invoice: str):
+        con = dbmanager.connection_get()
+        cur = con.cursor()
+
+        cur.execute("select * from supplier where invoice=?", (invoice,))
+        return cur.fetchone()
+
+    def get_data(self, ev) -> None:
+        f = self.SupplierTable.focus()
+        content = (self.SupplierTable.item(f))
+        row = content['values']
+
+        if not row:
+            return
+
+        self.var_sup_invoice.set(row[0])
+        self.var_name.set(row[1])
+        self.var_contact.set(row[2])
+        self.txt_desc.delete('1.0', END)
+        self.txt_desc.insert(END,row[3])
 
 if __name__ == "__main__":
     root = Tk()

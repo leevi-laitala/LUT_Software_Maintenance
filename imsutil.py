@@ -1,7 +1,8 @@
 import os
 import re
 
-from tkinter import messagebox
+from tkinter import *
+from tkinter import ttk, messagebox
 from PIL import Image, ImageTk
 
 from config import IMG_DIR
@@ -19,12 +20,26 @@ def load_image(root, fname: str, resize: tuple):
 
     return ImageTk.PhotoImage(img)
 
-def sanitize_input(s: str) -> str:
-    m = re.compile("[a-zA-Z0-9]")
-    out = ""
-    for c in s:
-        cur = re.match(c).group()
-        out += cur if cur else ""
+# Tuple (heading, desc, width)
+def construct_scrollable_table(parent, info: list[tuple]) -> ttk.Treeview:
+    scrolly = Scrollbar(parent, orient=VERTICAL)
+    scrollx = Scrollbar(parent, orient=HORIZONTAL)
 
-    return out
+    column_names = tuple(zip(*info))[0]
+    table = ttk.Treeview(parent, columns=column_names, 
+                         yscrollcommand=scrolly.set, 
+                         xscrollcommand=scrollx.set)
+
+    scrollx.pack(side=BOTTOM, fill=X)
+    scrolly.pack(side=RIGHT, fill=Y)
+    scrollx.config(command=table.xview)
+    scrolly.config(command=table.yview)
+
+    for heading, desc, width in info:
+        table.heading(heading, text=desc)
+        table.column(heading, width=width)
+
+    table["show"] = "headings"
+
+    return table
 
