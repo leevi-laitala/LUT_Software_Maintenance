@@ -13,11 +13,14 @@ from sales import salesClass
 
 from config import IMG_DIR, BILL_DIR
 
+import imsutil
 import dbmanager
 
-os.makedirs(BILL_DIR, exist_ok=True)
-
 class IMS:
+    def __init__(self, root):
+        self._init_window(root)
+        self.update_content()
+
     def _init_window(self, root) -> None:
         self.root = root
         self.root.geometry("1350x700+110+80")
@@ -28,21 +31,8 @@ class IMS:
         self._win_construct_leftmenu()
         self._win_construct_middlelabels()
 
-    def _load_image(self, fname: str, resize: tuple):
-        img = None
-        try:
-            img = Image.open(os.path.join(IMG_DIR, fname))
-        except Exception as e:
-            messagebox.showerror("Filesystem error", e, parent=self.root)
-            return None
-
-        if resize:
-            img = img.resize(resize)
-
-        return ImageTk.PhotoImage(img)
-
     def _win_construct_title(self):
-        self.title_icon = self._load_image("logo.png", None)
+        self.title_icon = imsutil.load_image(self.root, "logo.png", None)
 
         title = Label(self.root, text="Inventory Management System",
                       image=self.title_icon, compound=LEFT,
@@ -62,7 +52,7 @@ class IMS:
         self.lbl_clock.place(x=0, y=70, relwidth=1, height=30)
 
     def _win_construct_leftmenu(self):
-        self.img_menu_logo = self._load_image("menu.png", (200, 200))
+        self.img_menu_logo = imsutil.load_image(self.root, "menu.png", (200, 200))
 
         left_menu = Frame(self.root, bd=2, relief=RIDGE, bg="white")
         left_menu.place(x=0, y=102, width=200, height=565)
@@ -74,7 +64,7 @@ class IMS:
                          bg="#009688")
         lbl_menu.pack(side=TOP, fill=X)
 
-        self.icon_side = self._load_image("side.png", None)
+        self.icon_side = imsutil.load_image(self.root, "side.png", None)
 
         def add_button(buttontext, callback):
             return Button(left_menu, text=buttontext, command=callback,
@@ -82,11 +72,11 @@ class IMS:
                           anchor="w", font=("times new roman", 20, "bold"),
                           bg="white", bd=3, cursor="hand2").pack(side=TOP, fill=X)
 
-        btn_employee = add_button("Employee", self.employee)
-        btn_supplier = add_button("Supplier", self.supplier)
-        btn_category = add_button("Category", self.category)
-        btn_product = add_button("Products", self.product)
-        btn_sales = add_button("Sales", self.sales)
+        btn_employee = add_button("Employee", self.launch_employee)
+        btn_supplier = add_button("Supplier", self.launch_supplier)
+        btn_category = add_button("Category", self.launch_category)
+        btn_product = add_button("Products", self.launch_product)
+        btn_sales = add_button("Sales", self.launch_sales)
         btn_exit = add_button("Exit", self.root.destroy)
 
     def _win_construct_middlelabels(self):
@@ -119,28 +109,24 @@ class IMS:
             font=("times new roman", 12), bg="#4d636d", fg="white"
         ).pack(side=BOTTOM, fill=X)
 
-    def __init__(self, root):
-        self._init_window(root)
-        self.update_content()
-
     # App launcher functions
-    def employee(self):
+    def launch_employee(self):
         self.new_win = Toplevel(self.root)
         self.new_obj = employeeClass(self.new_win)
 
-    def supplier(self):
+    def launch_supplier(self):
         self.new_win = Toplevel(self.root)
         self.new_obj = supplierClass(self.new_win)
 
-    def category(self):
+    def launch_category(self):
         self.new_win = Toplevel(self.root)
         self.new_obj = categoryClass(self.new_win)
 
-    def product(self):
+    def launch_product(self):
         self.new_win = Toplevel(self.root)
         self.new_obj = productClass(self.new_win)
 
-    def sales(self):
+    def launch_sales(self):
         self.new_win = Toplevel(self.root)
         self.new_obj = salesClass(self.new_win)
 
@@ -177,9 +163,7 @@ class IMS:
 
         time_ = time.strftime("%I:%M:%S")
         date_ = time.strftime("%d-%m-%Y")
-        self.lbl_clock.config(
-            text=f"Welcome to Inventory Management System\t\t Date: {date_}\t\t Time: {time_}"
-        )
+        self.lbl_clock.config(text=f"Welcome to Inventory Management System\t\t Date: {date_}\t\t Time: {time_}")
 
         self.lbl_clock.after(200, self.update_content)
 
