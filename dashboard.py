@@ -14,7 +14,7 @@ from sales import salesClass
 
 from config import IMG_DIR, BILL_DIR
 
-import imsutil
+import imsutil as iu
 import dbmanager
 
 class IMS:
@@ -33,7 +33,7 @@ class IMS:
         self._win_construct_middlelabels()
 
     def _win_construct_title(self):
-        self.title_icon = imsutil.load_image(self.root, "logo.png", None)
+        self.title_icon = iu.load_image(self.root, "logo.png", None)
 
         title = Label(self.root, text="Inventory Management System",
                       image=self.title_icon, compound=LEFT,
@@ -53,7 +53,7 @@ class IMS:
         self.lbl_clock.place(x=0, y=70, relwidth=1, height=30)
 
     def _win_construct_leftmenu(self):
-        self.img_menu_logo = imsutil.load_image(self.root, "menu.png", (200, 200))
+        self.img_menu_logo = iu.load_image(self.root, "menu.png", (200, 200))
 
         left_menu = Frame(self.root, bd=2, relief=RIDGE, bg="white")
         left_menu.place(x=0, y=102, width=200, height=565)
@@ -65,7 +65,7 @@ class IMS:
                          bg="#009688")
         lbl_menu.pack(side=TOP, fill=X)
 
-        self.icon_side = imsutil.load_image(self.root, "side.png", None)
+        self.icon_side = iu.load_image(self.root, "side.png", None)
 
         def add_button(buttontext, callback):
             return Button(left_menu, text=buttontext, command=callback,

@@ -4,7 +4,7 @@ from PIL import Image, ImageTk
 from tkinter import ttk, messagebox
 from tkinter import *
 
-import imsutil
+import imsutil as iu
 
 from config import BASE_DIR, IMG_DIR, BILL_DIR
 
@@ -35,26 +35,11 @@ class salesClass:
         lbl_title = Label(self.root, text="View Customer Bills",
                           font=("goudy old style", 30), bg="#184a45", fg="white",
                           bd=3, relief=RIDGE)
-
-        lbl_invoice = Label(self.root, text="Invoice No.",
-                            font=("times new roman", 15), bg="white")
-
-        txt_invoice = Entry(self.root, textvariable=self.var_invoice,
-                            font=("times new roman", 15), bg="lightyellow")
-
-        btn_search = Button(self.root, text="Search", command=self.search,
-                            font=("times new roman", 15, "bold"),
-                            bg="#2196f3", fg="white", cursor="hand2")
-
-        btn_clear = Button(self.root, text="Clear", command=self.clear,
-                           font=("times new roman", 15, "bold"),
-                           bg="lightgray", cursor="hand2")
-
         lbl_title.pack(side=TOP, fill=X, padx=10, pady=20)
-        lbl_invoice.place(x=50, y=100)
-        txt_invoice.place(x=160, y=100, width=180, height=28)
-        btn_search.place(x=360, y=100, width=120, height=28)
-        btn_clear.place(x=490, y=100, width=120, height=28)
+
+        _ = iu.add_entry(self.root, "Invoice No.", self.var_invoice, (50, 100))
+        _ = iu.add_button(self.root, "Search", self.search, "#2196f3", (360, 100))
+        _ = iu.add_button(self.root, "Clear", self.clear, "lightgray", (490, 100))
 
     def _win_construct_bill_list(self) -> None:
         sales_frame = Frame(self.root, bd=3, relief=RIDGE)
@@ -88,12 +73,13 @@ class salesClass:
         bill_area_scroll.config(command=self.bill_area.yview)
 
     def _win_construct_image(self):
-        self.bill_photo = imsutil.load_image(self.root, "cat2.jpg", (450, 300))
+        self.bill_photo = iu.load_image(self.root, "cat2.jpg", (450, 300))
         lbl_image = Label(self.root, image=self.bill_photo, bd=0)
         lbl_image.place(x=700, y=110)
 
     def show(self):
         del self.bill_list[:]
+
         self.sales_list.delete(0, END)
 
         for i in os.listdir(BILL_DIR):
@@ -102,14 +88,16 @@ class salesClass:
                 self.bill_list.append(i.split('.')[0])
 
     def get_data(self, ev):
-        index_ = self.sales_list.curselection()
-        if not index_:
+        i = self.sales_list.curselection()
+
+        if not i:
             return
 
-        file_name = self.sales_list.get(index_)
+        file_name = self.sales_list.get(i)
         self.bill_area.delete('1.0', END)
 
         file_path = os.path.join(BILL_DIR, file_name)
+
         with open(file_path, 'r') as fp:
             for i in fp:
                 self.bill_area.insert(END, i)
@@ -117,21 +105,22 @@ class salesClass:
     def search(self):
         if self.var_invoice.get() == "":
             messagebox.showerror("Error", "Invoice no. should be required", parent=self.root)
-        else:
-            if self.var_invoice.get() in self.bill_list:
-                file_path = os.path.join(BILL_DIR, f"{self.var_invoice.get()}.txt")
-                self.bill_area.delete('1.0', END)
+            return
 
-                with open(file_path, 'r') as fp:
-                    for i in fp:
-                        self.bill_area.insert(END, i)
-            else:
-                messagebox.showerror("Error", "Invalid Invoice No.", parent=self.root)
+        if self.var_invoice.get() not in self.bill_list:
+            messagebox.showerror("Error", "Invalid Invoice No.", parent=self.root)
+            return
+
+        file_path = os.path.join(BILL_DIR, f"{self.var_invoice.get()}.txt")
+        self.bill_area.delete('1.0', END)
+
+        with open(file_path, 'r') as fp:
+            for i in fp:
+                self.bill_area.insert(END, i)
 
     def clear(self):
         self.show()
         self.bill_area.delete('1.0', END)
-
 
 if __name__ == "__main__":
     root = Tk()

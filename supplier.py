@@ -1,8 +1,10 @@
 from tkinter import *
 from tkinter import ttk, messagebox
 
+from config import FNT_FORM
+
 import sqlite3
-import imsutil
+import imsutil as iu
 import dbmanager
 
 class supplierClass:
@@ -34,68 +36,24 @@ class supplierClass:
         title.place(x=50, y=10, width=1000, height=40)
 
     def _win_construct_search(self) -> None:
-        lbl_search=Label(self.root, text="Invoice No.", bg="white",
-                         font=("goudy old style", 15))
-        lbl_search.place(x=700, y=80)
-
-        txt_search=Entry(self.root, textvariable=self.var_searchtxt, 
-                         font=("goudy old style", 15), bg="lightyellow")
-        txt_search.place(x=850, y=80, width=160)
-
-        btn_search=Button(self.root, command=self.search, text="Search",
-                          font=("goudy old style", 15), bg="#4caf50",
-                          fg="white", cursor="hand2")
-        btn_search.place(x=980, y=79, width=100, height=28)
+        _ = iu.add_entry(self.root, "Invoice No.", self.var_searchtxt, (700, 80))
+        _ = iu.add_button(self.root, "Search", self.search, "#4caf50", (980, 79))
 
     def _win_construct_form(self) -> None:
-        lbl_i = 0
+        _ = iu.add_entry(self.root, "Invoice No.", self.var_sup_invoice, (50, 80), xo=130)
+        _ = iu.add_entry(self.root, "Name", self.var_name, (50, 120), xo=130)
+        _ = iu.add_entry(self.root, "Contact", self.var_contact, (50, 160), xo=130)
 
-        def add_form(label_text: str, entry_txt_var):
-            nonlocal lbl_i
-            offset, f = 40, ("goudy old style", 15)
+        _ = iu.add_label(self.root, "Description", (50, 200))
 
-            lbl = Label(self.root, text=label_text, font=f, bg="white")
-            lbl.place(x=50, y=80 + offset * lbl_i)
-
-            entry = Entry(self.root, textvariable=entry_txt_var, 
-                          font=f, bg="lightyellow")
-            entry.place(x=180, y=80 + offset * lbl_i, width=180)
-            
-            lbl_i += 1
-
-        add_form("Invoice No.", self.var_sup_invoice)
-        add_form("Name", self.var_name)
-        add_form("Contact", self.var_contact)
-
-        _ = Label(self.root, text="Description",
-                  font=("goudy old style", 15), bg="white").place(x=50, y=200)
-
-        self.txt_desc = Text(self.root, font=("goudy old style", 15), 
+        self.txt_desc = Text(self.root, font=FNT_FORM, 
                              bg="lightyellow")
         self.txt_desc.place(x=180, y=200, width=470, height=120)
 
-        btn_i = 0
-        def add_button(buttontext: str, color: str, callback):
-            nonlocal btn_i
-
-            offset = 120
-
-            btn = Button(self.root,
-                         text=buttontext,
-                         command=callback,
-                         font=("goudy old style", 15),
-                         bg=color, fg="white", cursor="hand2")
-
-            btn.place(x=180 + btn_i * offset, y=370, width=110, height=35)
-
-            btn_i += 1
-
-            return btn
-
-        btn_add = add_button("Save", "#2196f3", self.add)
-        btn_update = add_button("Update", "#4caf50", self.update)
-        btn_delete = add_button("Delete", "#f44336", self.delete)
-        btn_clear = add_button("Clear", "#607d8b", self.clear)
+        _ = iu.add_button(self.root, "Save", self.add, "#2196f3", (180, 370))
+        _ = iu.add_button(self.root, "Update", self.update, "#4caf50", (300, 370))
+        _ = iu.add_button(self.root, "Delete", self.delete, "#f44336", (420, 370))
+        _ = iu.add_button(self.root, "Clear", self.clear, "#607d8b", (540, 370))
 
     def _win_construct_details(self) -> None:
         sup_frame = Frame(self.root, bd=3, relief=RIDGE)
@@ -108,10 +66,10 @@ class supplierClass:
             ("desc", "Description", 100),
         ]
 
-        self.SupplierTable = imsutil.construct_scrollable_table(sup_frame, table)
+        self.table = iu.construct_scrollable_table(sup_frame, table)
 
-        self.SupplierTable.pack(fill=BOTH, expand=1)
-        self.SupplierTable.bind("<ButtonRelease-1>", self.get_data)
+        self.table.pack(fill=BOTH, expand=1)
+        self.table.bind("<ButtonRelease-1>", self.get_data)
 
     def add(self) -> None:
         if self.var_sup_invoice.get() == "":
@@ -129,7 +87,7 @@ class supplierClass:
 
         try:
             with con:
-                cur.execute("insert into supplier(invoice,name,contact,desc) values(?,?,?,?)",(
+                cur.execute("insert into supplier(invoice,name,contact,desc) values(?,?,?,?)", (
                             self.var_sup_invoice.get(),
                             self.var_name.get(),
                             self.var_contact.get(),
@@ -157,11 +115,11 @@ class supplierClass:
             return
 
         # Clear table
-        self.SupplierTable.delete(*self.SupplierTable.get_children())
+        self.tabel.delete(*self.table.get_children())
         
         # Add fetched data to the table
         for row in rows:
-            self.SupplierTable.insert('', END, values=row)
+            self.table.insert('', END, values=row)
 
     def update(self) -> None:
         if self.var_sup_invoice.get() == "":
@@ -240,8 +198,8 @@ class supplierClass:
             messagebox.showerror("Error", "No record found!", parent=self.root)
             return
 
-        self.SupplierTable.delete(*self.SupplierTable.get_children())
-        self.SupplierTable.insert('', END, values=row)
+        self.table.delete(*self.table.get_children())
+        self.table.insert('', END, values=row)
 
     def _fetch_invoice(self, invoice: str):
         con = dbmanager.connection_get()
@@ -251,8 +209,8 @@ class supplierClass:
         return cur.fetchone()
 
     def get_data(self, ev) -> None:
-        f = self.SupplierTable.focus()
-        content = (self.SupplierTable.item(f))
+        f = self.table.focus()
+        content = (self.table.item(f))
         row = content['values']
 
         if not row:
