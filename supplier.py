@@ -134,11 +134,8 @@ class supplierClass:
                             self.var_name.get(),
                             self.var_contact.get(),
                             self.txt_desc.get('1.0', END)))
-        except sqlite3.OperationalError as e:
+        except sqlite3.Error as e:
             messagebox.showerror("Sqlite error", e, parent=self.root)
-            return
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
             return
 
         messagebox.showinfo("Success", "Supplier Added Successfully", parent=self.root)
@@ -155,11 +152,8 @@ class supplierClass:
         try:
             cur.execute("select * from supplier")
             rows = cur.fetchall()
-        except sqlite3.OperationalError as e:
+        except sqlite3.Error as e:
             messagebox.showerror("Sqlite error", e, parent=self.root)
-            return
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
             return
 
         # Clear table
@@ -190,11 +184,8 @@ class supplierClass:
                             self.var_contact.get(),
                             self.txt_desc.get('1.0', END),
                             self.var_sup_invoice.get()))
-        except sqlite3.OperationalError as e:
+        except sqlite3.Error as e:
             messagebox.showerror("Sqlite error", e, parent=self.root)
-            return
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
             return
 
         messagebox.showinfo("Success","Supplier Updated Successfully", parent=self.root)
@@ -221,11 +212,8 @@ class supplierClass:
         try:
             with con:
                 cur.execute("delete from supplier where invoice=?", (self.var_sup_invoice.get(),))
-        except sqlite3.OperationalError as e:
+        except sqlite3.Error as e:
             messagebox.showerror("Sqlite error", e, parent=self.root)
-            return
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
             return
 
         messagebox.showinfo("Delete", "Supplier deleted Successfully", parent=self.root)

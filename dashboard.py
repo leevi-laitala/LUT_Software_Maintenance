@@ -147,10 +147,8 @@ class IMS:
 
             cur.execute("select * from supplier")
             supplier = cur.fetchall()
-        except sqlite3.OperationalError as e:
+        except sqlite3.Error as e:
             messagebox.showerror("Sqlite error", e, parent=self.root)
-        except Exception as e:
-            messagebox.showerror("Error", e, parent=self.root)
 
         self.lbl_product.config(text=f"Total Product\n[ {len(product)} ]")
         self.lbl_category.config(text=f"Total Category\n[ {len(category)} ]")

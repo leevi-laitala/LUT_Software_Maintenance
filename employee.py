@@ -1,125 +1,11 @@
 from tkinter import *
-from PIL import Image, ImageTk
 from tkinter import ttk, messagebox
 import sqlite3
 
+import imsutil
+import dbmanager
+
 class employeeClass:
-    def _init_window(self,  root):
-        self.root = root
-        self.root.geometry("1100x500+320+220")
-        self.root.config(bg="white")
-        self.root.resizable(False,  False)
-        self.root.focus_force()
-
-        self._win_construct_search()
-        self._win_construct_form()
-        self._win_construct_details()
-
-    def _win_construct_search(self):
-        #---------- Search Frame -------------
-        SearchFrame=LabelFrame(self.root, text="Search Employee", font=("goudy old style", 12, "bold"), bd=2, relief=RIDGE, bg="white")
-        SearchFrame.place(x=250, y=20, width=600, height=70)
-
-        #------------ options ----------------
-        cmb_search=ttk.Combobox(SearchFrame, textvariable=self.var_searchby, values=("Select", "Email", "Name", "Contact"), state='readonly', justify=CENTER, font=("goudy old style", 15))
-        cmb_search.place(x=10, y=10, width=180)
-        cmb_search.current(0)
-
-        txt_search=Entry(SearchFrame, textvariable=self.var_searchtxt, font=("goudy old style", 15), bg="lightyellow").place(x=200, y=10)
-        btn_search=Button(SearchFrame, command=self.search, text="Search", font=("goudy old style", 15), bg="#4caf50", fg="white", cursor="hand2").place(x=410, y=9, width=150, height=30)
-
-    def _win_construct_form(self):
-        #def add_field(label: str, entry_var):
-
-        #-------------- title ---------------
-        title=Label(self.root, text="Employee Details", font=("goudy old style", 15), bg="#0f4d7d", fg="white").place(x=50, y=100, width=1000)
-
-        #-------------- content ---------------
-        #---------- row 1 ----------------
-        lbl_empid=Label(self.root, text="Emp ID", font=("goudy old style", 14), bg="white").place(x=50, y=150)
-        lbl_gender=Label(self.root, text="Gender", font=("goudy old style", 15), bg="white").place(x=350, y=150)
-        lbl_contact=Label(self.root, text="Contact", font=("goudy old style", 15), bg="white").place(x=750, y=150)
-
-        txt_empid=Entry(self.root, textvariable=self.var_emp_id, font=("goudy old style", 15), bg="lightyellow").place(x=150, y=150, width=180)
-        cmb_gender=ttk.Combobox(self.root, textvariable=self.var_gender, values=("Select", "Male", "Female", "Other"), state='readonly', justify=CENTER, font=("goudy old style", 15))
-        cmb_gender.place(x=500, y=150, width=180)
-        cmb_gender.current(0)
-        txt_contact=Entry(self.root, textvariable=self.var_contact, font=("goudy old style", 15), bg="lightyellow").place(x=850, y=150, width=180)
-
-        #---------- row 2 ----------------
-        lbl_name=Label(self.root, text="Name", font=("goudy old style", 15), bg="white").place(x=50, y=190)
-        lbl_dob=Label(self.root, text="D.O.B.", font=("goudy old style", 15), bg="white").place(x=350, y=190)
-        lbl_doj=Label(self.root, text="D.O.J.", font=("goudy old style", 15), bg="white").place(x=750, y=190)
-
-        txt_name=Entry(self.root, textvariable=self.var_name, font=("goudy old style", 15), bg="lightyellow").place(x=150, y=190, width=180)
-        txt_dob=Entry(self.root, textvariable=self.var_dob, font=("goudy old style", 15), bg="lightyellow").place(x=500, y=190, width=180)
-        txt_doj=Entry(self.root, textvariable=self.var_doj, font=("goudy old style", 15), bg="lightyellow").place(x=850, y=190, width=180)
-
-        #---------- row 3 ----------------
-        lbl_email=Label(self.root, text="Email", font=("goudy old style", 15), bg="white").place(x=50, y=230)
-        lbl_pass=Label(self.root, text="Password", font=("goudy old style", 15), bg="white").place(x=350, y=230)
-        lbl_utype=Label(self.root, text="User Type", font=("goudy old style", 15), bg="white").place(x=750, y=230)
-
-        txt_email=Entry(self.root, textvariable=self.var_email, font=("goudy old style", 15), bg="lightyellow").place(x=150, y=230, width=180)
-        txt_pass=Entry(self.root, textvariable=self.var_pass, font=("goudy old style", 15), bg="lightyellow").place(x=500, y=230, width=180)
-        cmb_utype=ttk.Combobox(self.root, textvariable=self.var_utype, values=("Admin", "Employee"), state='readonly', justify=CENTER, font=("goudy old style", 15))
-        cmb_utype.place(x=850, y=230, width=180)
-        cmb_utype.current(0)
-        
-        #---------- row 4 ----------------
-        lbl_address=Label(self.root, text="Address", font=("goudy old style", 15), bg="white").place(x=50, y=270)
-        lbl_salary=Label(self.root, text="Salary", font=("goudy old style", 15), bg="white").place(x=500, y=270)
-
-        self.txt_address=Text(self.root, font=("goudy old style", 15), bg="lightyellow")
-        self.txt_address.place(x=150, y=270, width=300, height=60)
-        txt_salary=Entry(self.root, textvariable=self.var_salary, font=("goudy old style", 15), bg="lightyellow").place(x=600, y=270, width=180)
-        
-        #-------------- buttons -----------------
-        btn_add=Button(self.root, text="Save", command=self.add, font=("goudy old style", 15), bg="#2196f3", fg="white", cursor="hand2").place(x=500, y=305, width=110, height=28)
-        btn_update=Button(self.root, text="Update", command=self.update, font=("goudy old style", 15), bg="#4caf50", fg="white", cursor="hand2").place(x=620, y=305, width=110, height=28)
-        btn_delete=Button(self.root, text="Delete", command=self.delete, font=("goudy old style", 15), bg="#f44336", fg="white", cursor="hand2").place(x=740, y=305, width=110, height=28)
-        btn_clear=Button(self.root, text="Clear", command=self.clear, font=("goudy old style", 15), bg="#607d8b", fg="white", cursor="hand2").place(x=860, y=305, width=110, height=28)
-
-    def _win_construct_details(self):
-        #------------ employee details -------------
-        emp_frame=Frame(self.root, bd=3, relief=RIDGE)
-        emp_frame.place(x=0, y=350, relwidth=1, height=150)
-
-        scrolly=Scrollbar(emp_frame, orient=VERTICAL)
-        scrollx=Scrollbar(emp_frame, orient=HORIZONTAL)\
-        
-        self.EmployeeTable=ttk.Treeview(emp_frame, columns=("eid", "name", "email", "gender", "contact", "dob", "doj", "pass", "utype", "address", "salary"), yscrollcommand=scrolly.set, xscrollcommand=scrollx.set)
-        scrollx.pack(side=BOTTOM, fill=X)
-        scrolly.pack(side=RIGHT, fill=Y)
-        scrollx.config(command=self.EmployeeTable.xview)
-        scrolly.config(command=self.EmployeeTable.yview)
-        self.EmployeeTable.heading("eid", text="EMP ID")
-        self.EmployeeTable.heading("name", text="Name")
-        self.EmployeeTable.heading("email", text="Email")
-        self.EmployeeTable.heading("gender", text="Gender")
-        self.EmployeeTable.heading("contact", text="Contact")
-        self.EmployeeTable.heading("dob", text="D.O.B")
-        self.EmployeeTable.heading("doj", text="D.O.J")
-        self.EmployeeTable.heading("pass", text="Password")
-        self.EmployeeTable.heading("utype", text="User Type")
-        self.EmployeeTable.heading("address", text="Address")
-        self.EmployeeTable.heading("salary", text="Salary")
-        self.EmployeeTable["show"]="headings"
-        self.EmployeeTable.column("eid", width=90)
-        self.EmployeeTable.column("name", width=100)
-        self.EmployeeTable.column("email", width=100)
-        self.EmployeeTable.column("gender", width=100)
-        self.EmployeeTable.column("contact", width=100)
-        self.EmployeeTable.column("dob", width=100)
-        self.EmployeeTable.column("doj", width=100)
-        self.EmployeeTable.column("pass", width=100)
-        self.EmployeeTable.column("utype", width=100)
-        self.EmployeeTable.column("address", width=100)
-        self.EmployeeTable.column("salary", width=100)
-        
-        self.EmployeeTable.pack(fill=BOTH, expand=1)
-        self.EmployeeTable.bind("<ButtonRelease-1>", self.get_data)
-
     def __init__(self, root):
         self.var_searchby = StringVar()
         self.var_searchtxt = StringVar()
@@ -134,58 +20,191 @@ class employeeClass:
         self.var_utype = StringVar()
         self.var_salary = StringVar()
 
+        self._formfnt = ("goudy old style", 15)
+
         self._init_window(root)
 
         self.show()
 
+    def _add_label(self, root, label: str, pos: tuple, bg: str = "white"):
+        if label == "":
+            return
+
+        l = Label(root, text=label, font=self._formfnt, bg=bg)
+        l.place(x=pos[0], y=pos[1])
+
+    def _add_entry(self, root, label: str, entryvar, pos: tuple):
+        self._add_label(root, label, pos)
+
+        e = Entry(root, textvariable=entryvar, font=self._formfnt, 
+                  bg="lightyellow")
+        e.place(x=pos[0] + 100, y=pos[1], width=180)
+
+    def _add_combobox(self, root, label: str, entryvar, values: tuple, pos: tuple):
+        self._add_label(root, label, pos)
+
+        c = ttk.Combobox(root, textvariable=entryvar, values=values, 
+                         state='readonly', justify=CENTER, font=self._formfnt)
+        c.place(x=pos[0] + 100, y=pos[1], width=180)
+        c.current(0)
+
+    def _add_button(self, root, buttontext, callback, color, pos):
+        btn = Button(root, text=buttontext, command=callback,
+                     font=self._formfnt, bg=color, fg="white", cursor="hand2")
+        btn.place(x=pos[0], y=pos[1], width=110, height=28)
+
+    def _init_window(self,  root):
+        self.root = root
+        self.root.geometry("1100x500+320+220")
+        self.root.config(bg="white")
+        self.root.resizable(False,  False)
+        self.root.focus_force()
+
+        self._win_construct_search()
+        self._win_construct_form()
+        self._win_construct_details()
+
+    def _win_construct_search(self):
+        search_frame = LabelFrame(self.root, text="Search Employee", 
+                                  font=("goudy old style", 12, "bold"), bd=2, 
+                                  relief=RIDGE, bg="white")
+        search_frame.place(x=250, y=20, width=600, height=70)
+
+        self._add_combobox(search_frame, "", self.var_searchby,
+                           ("Select", "Email", "Name", "Contact"), (-90, 10))
+
+        self._add_entry(search_frame, "", self.var_searchtxt, (100, 10))
+
+        btn_search=Button(search_frame, command=self.search, text="Search", 
+                          font=self._formfnt, bg="#4caf50", 
+                          fg="white", cursor="hand2")
+        btn_search.place(x=410, y=9, width=150, height=30)
+
+    def _win_construct_form(self):
+        _ = Label(self.root, text="Employee Details", font=self._formfnt, 
+                  bg="#0f4d7d", fg="white").place(x=50, y=100, width=1000)
+
+        self._add_label(self.root, "Address", (50, 270))
+        self.txt_address=Text(self.root, font=self._formfnt, bg="lightyellow")
+        self.txt_address.place(x=150, y=270, width=300, height=60)
+
+        self._add_entry(self.root, "Emp ID", self.var_emp_id, (50, 150))
+        self._add_entry(self.root, "Contact", self.var_contact, (750, 150))
+        self._add_entry(self.root, "Name", self.var_name, (50, 190))
+        self._add_entry(self.root, "D.O.B.", self.var_dob, (350, 190))
+        self._add_entry(self.root, "D.O.J.", self.var_doj, (750, 190))
+        self._add_entry(self.root, "Email", self.var_email, (50, 230))
+        self._add_entry(self.root, "Password", self.var_pass, (350, 230))
+        self._add_entry(self.root, "Salary", self.var_salary, (500, 270))
+
+        self._add_button(self.root, "Save", self.add, "#2196f3", (500, 305))
+        self._add_button(self.root, "Update", self.update, "#4caf50", (620, 305))
+        self._add_button(self.root, "Delete", self.delete, "#f44336", (740, 305))
+        self._add_button(self.root, "Clear", self.clear, "#607d8b", (860, 305))
+
+        self._add_combobox(self.root, "Gender", self.var_gender,
+                           ("Select", "Male", "Female", "Other"), (350, 150))
+        self._add_combobox(self.root, "User Type", self.var_utype,
+                           ("Admin", "Employee"), (750, 230))
+
+    def _win_construct_details(self):
+        emp_frame=Frame(self.root, bd=3, relief=RIDGE)
+        emp_frame.place(x=0, y=350, relwidth=1, height=150)
+
+        items = [
+            ("eid", "EMP ID", 90),
+            ("name", "Name", 100),
+            ("email", "Email", 100),
+            ("gender", "Gender", 100),
+            ("contact", "Contact", 100),
+            ("dob", "D.O.B.", 100),
+            ("doj", "D.O.J.", 100),
+            ("pass", "Password", 100),
+            ("utype", "User Type", 100),
+            ("address", "Address", 100),
+            ("salary", "Salary", 100),
+        ]
+
+        self.EmployeeTable = imsutil.construct_scrollable_table(emp_frame, items)
+
+        self.EmployeeTable.pack(fill=BOTH, expand=1)
+        self.EmployeeTable.bind("<ButtonRelease-1>", self.get_data)
+
+    def _fetch_eid(self):
+        con = dbmanager.connection_get()
+        cur = con.cursor()
+
+        cur.execute("select * from employee where eid=?", (self.var_emp_id.get(),))
+        return cur.fetchone()
+
     def add(self):
-        con=sqlite3.connect(database=r'ims.db')
-        cur=con.cursor()
+        if self.var_emp_id.get() == "":
+            messagebox.showerror("Error", "Employee ID must be required", parent=self.root)
+            return
+
+        row = None
         try:
-            if self.var_emp_id.get()=="":
-                messagebox.showerror("Error", "Employee ID must be required", parent=self.root)
-            else:
-                cur.execute("Select * from employee where eid=?", (self.var_emp_id.get(), ))
-                row=cur.fetchone()
-                if row!=None:
-                    messagebox.showerror("Error", "This Employee ID is already assigned", parent=self.root)
-                else:
-                    cur.execute("insert into employee(eid, name, email, gender, contact, dob, doj, pass, utype, address, salary) values(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
-                        self.var_emp_id.get(), 
-                        self.var_name.get(), 
-                        self.var_email.get(), 
-                        self.var_gender.get(), 
-                        self.var_contact.get(), 
-                        self.var_dob.get(), 
-                        self.var_doj.get(), 
-                        self.var_pass.get(), 
-                        self.var_utype.get(), 
-                        self.txt_address.get('1.0', END), 
-                        self.var_salary.get(), 
-                    ))
-                    con.commit()
-                    messagebox.showinfo("Success", "Employee Added Successfully", parent=self.root)
-                    self.clear()
-                    self.show()
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+            row = self._fetch_eid()
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+
+        if row is not None:
+            messagebox.showerror("Error", "This Employee ID is already assigned", parent=self.root)
+            return
+        
+        con = dbmanager.connection_get()
+        cur = con.cursor()
+
+        try:
+            with con:
+                cur.execute("insert into employee(eid, name, email, gender, contact, dob, doj, pass, utype, address, salary) values(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+                    self.var_emp_id.get(), 
+                    self.var_name.get(), 
+                    self.var_email.get(), 
+                    self.var_gender.get(), 
+                    self.var_contact.get(), 
+                    self.var_dob.get(), 
+                    self.var_doj.get(), 
+                    self.var_pass.get(), 
+                    self.var_utype.get(), 
+                    self.txt_address.get('1.0', END), 
+                    self.var_salary.get(),))
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+
+        messagebox.showinfo("Success", "Employee Added Successfully", parent=self.root)
+
+        self.clear()
+        self.show()
 
     def show(self):
-        con=sqlite3.connect(database=r'ims.db')
-        cur=con.cursor()
+        rows = []
+
+        con = dbmanager.connection_get()
+        cur = con.cursor()
+
         try:
             cur.execute("select * from employee")
-            rows=cur.fetchall()
-            self.EmployeeTable.delete(*self.EmployeeTable.get_children())
-            for row in rows:
-                self.EmployeeTable.insert('', END, values=row)
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+            rows = cur.fetchall()
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+
+        self.EmployeeTable.delete(*self.EmployeeTable.get_children())
+
+        for row in rows:
+            self.EmployeeTable.insert('', END, values=row)
 
     def get_data(self, ev):
-        f=self.EmployeeTable.focus()
-        content=(self.EmployeeTable.item(f))
-        row=content['values']
+        f = self.EmployeeTable.focus()
+        content = (self.EmployeeTable.item(f))
+        row = content['values']
+
+        if not row:
+            return
+
         self.var_emp_id.set(row[0])
         self.var_name.set(row[1])
         self.var_email.set(row[2])
@@ -200,56 +219,78 @@ class employeeClass:
         self.var_salary.set(row[10])
 
     def update(self):
-        con=sqlite3.connect(database=r'ims.db')
-        cur=con.cursor()
+        if self.var_emp_id.get() == "":
+            messagebox.showerror("Error", "Employee ID must be required", parent=self.root)
+            return
+
+        con = dbmanager.connection_get()
+        cur = con.cursor()
+
+        row = None
         try:
-            if self.var_emp_id.get()=="":
-                messagebox.showerror("Error", "Employee ID must be required", parent=self.root)
-            else:
-                cur.execute("Select * from employee where eid=?", (self.var_emp_id.get(), ))
-                row=cur.fetchone()
-                if row==None:
-                    messagebox.showerror("Error", "Invalid Employee ID", parent=self.root)
-                else:
-                    cur.execute("update employee set name=?, email=?, gender=?, contact=?, dob=?, doj=?, pass=?, utype=?, address=?, salary=? where eid=?", (
-                        self.var_name.get(), 
-                        self.var_email.get(), 
-                        self.var_gender.get(), 
-                        self.var_contact.get(), 
-                        self.var_dob.get(), 
-                        self.var_doj.get(), 
-                        self.var_pass.get(), 
-                        self.var_utype.get(), 
-                        self.txt_address.get('1.0', END), 
-                        self.var_salary.get(), 
-                        self.var_emp_id.get(), 
-                    ))
-                    con.commit()
-                    messagebox.showinfo("Success", "Employee Updated Successfully", parent=self.root)
-                    self.show()
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+            row = self._fetch_eid()
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+
+        if row is None:
+            messagebox.showerror("Error", "Invalid Employee ID", parent=self.root)
+            return
+
+        try:
+            with con:
+                cur.execute("update employee set name=?, email=?, gender=?, contact=?, dob=?, doj=?, pass=?, utype=?, address=?, salary=? where eid=?", (
+                    self.var_name.get(), 
+                    self.var_email.get(), 
+                    self.var_gender.get(), 
+                    self.var_contact.get(), 
+                    self.var_dob.get(), 
+                    self.var_doj.get(), 
+                    self.var_pass.get(), 
+                    self.var_utype.get(), 
+                    self.txt_address.get('1.0', END), 
+                    self.var_salary.get(), 
+                    self.var_emp_id.get(), 
+                ))
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+
+        messagebox.showinfo("Success", "Employee Updated Successfully", parent=self.root)
+        self.show()
 
     def delete(self):
-        con=sqlite3.connect(database=r'ims.db')
-        cur=con.cursor()
+        if self.var_emp_id.get()=="":
+            messagebox.showerror("Error", "Employee ID must be required", parent=self.root)
+            return
+
+        con = dbmanager.connection_get()
+        cur = con.cursor()
+
+        row = None
         try:
-            if self.var_emp_id.get()=="":
-                messagebox.showerror("Error", "Employee ID must be required", parent=self.root)
-            else:
-                cur.execute("Select * from employee where eid=?", (self.var_emp_id.get(), ))
-                row=cur.fetchone()
-                if row==None:
-                    messagebox.showerror("Error", "Invalid Employee ID", parent=self.root)
-                else:
-                    op=messagebox.askyesno("Confirm", "Do you really want to delete?", parent=self.root)
-                    if op==True:
-                        cur.execute("delete from employee where eid=?", (self.var_emp_id.get(), ))
-                        con.commit()
-                        messagebox.showinfo("Delete", "Employee Deleted Successfully", parent=self.root)
-                        self.clear()
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+            row = self._fetch_eid()
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+
+        if row is None:
+            messagebox.showerror("Error", "Invalid Employee ID", parent=self.root)
+            return
+
+        if not messagebox.askyesno("Confirm", "Do you really want to delete?", parent=self.root):
+            return
+
+        try:
+            with con:
+                cur.execute("delete from employee where eid=?", (self.var_emp_id.get(), ))
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+
+        messagebox.showinfo("Delete", "Employee Deleted Successfully", parent=self.root)
+
+        self.clear()
 
     def clear(self):
         self.var_emp_id.set("")
@@ -268,25 +309,40 @@ class employeeClass:
         self.show()
 
     def search(self):
-        con=sqlite3.connect(database=r'ims.db')
-        cur=con.cursor()
-        try:
-            if self.var_searchby.get()=="Select":
-                messagebox.showerror("Error", "Select Search By option", parent=self.root)
-            elif self.var_searchtxt.get()=="":
-                messagebox.showerror("Error", "Search input should be required", parent=self.root)
-            else:
-                cur.execute("select * from employee where "+self.var_searchby.get()+" LIKE '%"+self.var_searchtxt.get()+"%'")
-                rows=cur.fetchall()
-                if len(rows)!=0:
-                    self.EmployeeTable.delete(*self.EmployeeTable.get_children())
-                    for row in rows:
-                        self.EmployeeTable.insert('', END, values=row)
-                else:
-                    messagebox.showerror("Error", "No record found!!!", parent=self.root)
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+        con = dbmanager.connection_get()
+        cur = con.cursor()
 
+        # SQL injection sanitization
+        ALLOWED_COLUMS = {"email", "name", "contact"}
+        column = self.var_searchby.get().lower()
+        if column not in ALLOWED_COLUMS:
+            messagebox.showerror("Error", "Invalid search column", parent=self.root)
+            return
+
+        if self.var_searchby.get() == "Select":
+            messagebox.showerror("Error", "Select Search By option", parent=self.root)
+            return
+
+        if self.var_searchtxt.get() == "":
+            messagebox.showerror("Error", "Search input should be required", parent=self.root)
+            return
+
+        try:
+            cur.execute(f"select * from employee where {column} like ?", 
+                        (f"%{self.var_searchtxt.get()}%",))
+            rows = cur.fetchall()
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+
+        if len(rows) == 0:
+            messagebox.showerror("Error", "No record found!!!", parent=self.root)
+            return
+
+        self.EmployeeTable.delete(*self.EmployeeTable.get_children())
+
+        for row in rows:
+            self.EmployeeTable.insert('', END, values=row)
 
 if __name__=="__main__":
     root = Tk()
