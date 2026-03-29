@@ -7,24 +7,6 @@ import imsutil as iu
 import dbmanager
 
 class categoryClass:
-    def _init_window(self, root):
-        self.root = root
-        self.root.geometry("1100x500+320+220")
-        self.root.config(bg="white")
-        self.root.resizable(False, False)
-        self.root.focus_force()
-
-        self._win_construct_title()
-
-    def _win_construct_title(self):
-        _ = Label(self.root, text="Manage Product Category", 
-                  font=("goudy old style", 30), bg="#184a45", fg="white", bd=3,
-                  relief=RIDGE).pack(side=TOP, fill=X, padx=10, pady=20)
-        
-        _ = Label(self.root, text="Enter Category Name", 
-                  font=("goudy old style", 30), bg="white").place(x=50, y=100)
-        _ = iu.add_entry(self.root, "", self.var_name, (50, 170))
-
     def __init__(self, root):
         self.var_cat_id = StringVar()
         self.var_name = StringVar()
@@ -34,7 +16,7 @@ class categoryClass:
         _ = iu.add_button(self.root, "Add", self.add, "#4caf50", (360, 170))
         _ = iu.add_button(self.root, "Delete", self.delete, "red", (520, 170))
 
-        cat_frame=Frame(self.root, bd=3, relief=RIDGE)
+        cat_frame = Frame(self.root, bd=3, relief=RIDGE)
         cat_frame.place(x=700, y=100, width=380, height=100)
 
         table = [
@@ -53,6 +35,24 @@ class categoryClass:
 
         self.im2 = iu.load_image(self.root, "cat3.jpg", (500, 250))
         _ = Label(self.root, image=self.im2, bd=2, relief=RAISED).place(x=580, y=220)
+
+    def _init_window(self, root):
+        self.root = root
+        self.root.geometry("1100x500+320+220")
+        self.root.config(bg="white")
+        self.root.resizable(False, False)
+        self.root.focus_force()
+
+        self._win_construct_title()
+
+    def _win_construct_title(self):
+        _ = Label(self.root, text="Manage Product Category",
+                  font=("goudy old style", 30), bg="#184a45", fg="white", bd=3,
+                  relief=RIDGE).pack(side=TOP, fill=X, padx=10, pady=20)
+
+        _ = Label(self.root, text="Enter Category Name",
+                  font=("goudy old style", 30), bg="white").place(x=50, y=100)
+        _ = iu.add_entry(self.root, "", self.var_name, (50, 170))
 
     def add(self):
         if self.var_name.get() == "":

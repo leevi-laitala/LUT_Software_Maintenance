@@ -31,6 +31,7 @@ class IMS:
         iu.construct_dashboard_header(self)
         self._win_construct_leftmenu()
         self._win_construct_middlelabels()
+        self._win_construct_footer()
 
     def _win_construct_leftmenu(self):
         self.img_menu_logo = iu.load_image(self.root, "menu.png", (200, 200))
@@ -115,6 +116,7 @@ class IMS:
         con = dbmanager.connection_get()
         cur = con.cursor()
 
+        product, category, employee, supplier = [], [], [], []
         try:
             cur.execute("select * from product")
             product = cur.fetchall()

@@ -5,7 +5,6 @@ from tkinter import ttk, messagebox
 from tkinter import *
 
 import imsutil as iu
-
 from config import BASE_DIR, IMG_DIR, BILL_DIR
 
 os.makedirs(BILL_DIR, exist_ok=True)
@@ -98,9 +97,12 @@ class salesClass:
 
         file_path = os.path.join(BILL_DIR, file_name)
 
-        with open(file_path, 'r') as fp:
-            for i in fp:
-                self.bill_area.insert(END, i)
+        try:
+            with open(file_path, 'r') as fp:
+                for i in fp:
+                    self.bill_area.insert(END, i)
+        except Exception as ex:
+            messagebox.showerror("Error", f"Could not open bills : {str(ex)}")
 
     def search(self):
         if self.var_invoice.get() == "":
@@ -114,9 +116,12 @@ class salesClass:
         file_path = os.path.join(BILL_DIR, f"{self.var_invoice.get()}.txt")
         self.bill_area.delete('1.0', END)
 
-        with open(file_path, 'r') as fp:
-            for i in fp:
-                self.bill_area.insert(END, i)
+        try:
+            with open(file_path, 'r') as fp:
+                for i in fp:
+                    self.bill_area.insert(END, i)
+        except Exception as ex:
+            messagebox.showerror("Error", f"Could not open bills : {str(ex)}")
 
     def clear(self):
         self.show()

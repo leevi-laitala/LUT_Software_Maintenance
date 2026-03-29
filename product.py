@@ -84,8 +84,8 @@ class productClass:
         _ = iu.add_button(f, "Search", self.search, "#4caf50", (400, 9))
 
     def _win_construct_details(self):
-        self.product_frame=Frame(self.root, bd=3, relief=RIDGE)
-        self.product_frame.place(x=480, y=100, width=600, height=390)
+        self.table_frame = Frame(self.root, bd=3, relief=RIDGE)
+        self.table_frame.place(x=480, y=100, width=600, height=390)
 
         table = [
             ("pid", "P ID", 90),
@@ -97,7 +97,7 @@ class productClass:
             ("status", "Status", 100)
         ]
 
-        self.table = iu.construct_scrollable_table(self.product_frame, table)
+        self.table = iu.construct_scrollable_table(self.table_frame, table)
 
         self.table.pack(fill=BOTH, expand=1)
         self.table.bind("<ButtonRelease-1>", self.get_data)
@@ -110,11 +110,11 @@ class productClass:
             cur.execute("select name from category")
             cat = cur.fetchall()
         except sqlite3.Error as e:
-            messagebox.showerror("Sqlite error", e, parent=self.root)
+            messagebox.showerror("Sqlite error", e)
             return
 
         # When no categories, the list contains ["Empty"], so the dropdown
-        # menu shows "Empy". When there exists categories, the first element
+        # menu shows "Empty". When there exists categories, the first element
         # should be "Select", so it shows in the dropdown menu as a instruction
         # for user
         if len(cat) > 0:
@@ -125,8 +125,8 @@ class productClass:
         try:
             cur.execute("select name from supplier")
             sup = cur.fetchall()
-        except sqlite3.error as e:
-            messagebox.showerror("sqlite error", e, parent=self.root)
+        except sqlite3.Error as e:
+            messagebox.showerror("sqlite error", e)
             return
 
         if len(sup) > 0:
@@ -146,11 +146,11 @@ class productClass:
         try:
             cur.execute("Select * from product where name=?", (self.var_name.get(), ))
             row = cur.fetchone()
-        except sqlite3.error as e:
+        except sqlite3.Error as e:
             messagebox.showerror("sqlite error", e, parent=self.root)
             return
 
-        if row != None:
+        if row is not None:
             messagebox.showerror("Error", "Product already present", parent=self.root)
             return
 
@@ -163,7 +163,7 @@ class productClass:
                     self.var_price.get(),
                     self.var_qty.get(),
                     self.var_status.get(),))
-        except sqlite3.error as e:
+        except sqlite3.Error as e:
             messagebox.showerror("sqlite error", e, parent=self.root)
             return
 
@@ -179,7 +179,7 @@ class productClass:
         try:
             cur.execute("select * from product")
             rows = cur.fetchall()
-        except sqlite3.error as e:
+        except sqlite3.Error as e:
             messagebox.showerror("sqlite error", e, parent=self.root)
             return
 
@@ -215,11 +215,11 @@ class productClass:
         try:
             cur.execute("Select * from product where pid=?", (self.var_pid.get(),))
             row = cur.fetchone()
-        except sqlite3.error as e:
+        except sqlite3.Error as e:
             messagebox.showerror("sqlite error", e, parent=self.root)
             return
 
-        if row == None:
+        if row is None:
             messagebox.showerror("Error", "Invalid Product", parent=self.root)
             return
 
@@ -233,7 +233,7 @@ class productClass:
                     self.var_qty.get(),
                     self.var_status.get(),
                     self.var_pid.get(),))
-        except sqlite3.error as e:
+        except sqlite3.Error as e:
             messagebox.showerror("sqlite error", e, parent=self.root)
             return
 
@@ -252,11 +252,11 @@ class productClass:
         try:
             cur.execute("Select * from product where pid=?", (self.var_pid.get(),))
             row = cur.fetchone()
-        except sqlite3.error as e:
+        except sqlite3.Error as e:
             messagebox.showerror("sqlite error", e, parent=self.root)
             return
 
-        if row == None:
+        if row is None:
             messagebox.showerror("Error", "Invalid Product", parent=self.root)
             return
 
@@ -266,7 +266,7 @@ class productClass:
         try:
             with con:
                 cur.execute("delete from product where pid=?", (self.var_pid.get(), ))
-        except sqlite3.error as e:
+        except sqlite3.Error as e:
             messagebox.showerror("sqlite error", e, parent=self.root)
             return
 
@@ -280,6 +280,7 @@ class productClass:
 
         if self.var_searchby.get() in {"Select", ""}:
             messagebox.showerror("Error", "Search input is required", parent=self.root)
+            return
 
         ALLOWED_COLUMS = {"category", "supplier", "name"}
         column = self.var_searchby.get().lower()
@@ -295,7 +296,7 @@ class productClass:
             cur.execute(f"select * from product where {column} like ?",
                         (f"%{self.var_searchtxt.get()}%",))
             rows = cur.fetchall()
-        except sqlite3.error as e:
+        except sqlite3.Error as e:
             messagebox.showerror("sqlite error", e, parent=self.root)
             return
 

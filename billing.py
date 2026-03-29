@@ -1,16 +1,35 @@
 from tkinter import*
-from PIL import Image,ImageTk
-from tkinter import ttk,messagebox
+from PIL import Image, ImageTk
+from tkinter import ttk, messagebox
 from typing import Callable
 import sqlite3
 import time
 import os
 import tempfile
 
+from config import BILL_DIR, BUSINESS_NAME, BUSINESS_ADDR, BUSINESS_PHONE
+
 import imsutil as iu
 import dbmanager
 
 class billClass:
+    def __init__(self,root):
+        self.cart_list = []
+        self.chk_print = 0
+        self.var_search = StringVar()
+        self.var_cname = StringVar()
+        self.var_contact = StringVar()
+        self.var_cal_input = StringVar()
+        self.var_pid = StringVar()
+        self.var_pname = StringVar()
+        self.var_price = StringVar()
+        self.var_qty = StringVar()
+        self.var_stock = StringVar()
+
+        self._init_window(root)
+
+        self.show()
+
     def _init_window(self, root):
         self.root = root
         self.root.geometry("1350x700+110+80")
@@ -56,10 +75,10 @@ class billClass:
 
         table = [
             ("pid", "P ID", 40),
-            ("name", "P ID", 100),
-            ("price", "P ID", 100),
-            ("qty", "P ID", 40),
-            ("status", "P ID", 90)
+            ("name", "Name", 100),
+            ("price", "Price", 100),
+            ("qty", "Quantity", 40),
+            ("status", "Status", 90)
         ]
 
         self.product_table = iu.construct_scrollable_table(list_frame, table)
@@ -189,26 +208,6 @@ class billClass:
         _ = iu.add_button(bill_menu_frame, "Clear All", self.clear_all, "gray", (124, 80), (120, 50))
         _ = iu.add_button(bill_menu_frame, "Generate Bill", self.generate_bill, "#009688", (246, 80), (160, 50))
 
-    def __init__(self,root):
-        self.cart_list = []
-        self.chk_print = 0
-        self.var_search = StringVar()
-        self.var_cname = StringVar()
-        self.var_contact = StringVar()
-        self.var_cal_input = StringVar()
-        self.var_pid = StringVar()
-        self.var_pname = StringVar()
-        self.var_price = StringVar()
-        self.var_qty = StringVar()
-        self.var_stock = StringVar()
-
-        self._init_window(root)
-
-        self.show()
-
-        self.show()
-        self.bill_top()
-
     def get_input(self,num):
         if num == "C":
             self.clear_cal()
@@ -315,15 +314,14 @@ class billClass:
         price_cal=self.var_price.get()
         cart_data=[self.var_pid.get(), self.var_pname.get(), price_cal, self.var_qty.get(), self.var_stock.get()]
 
-        present = "no"
-        present_at = 0
-        for row in self.cart_list:
+        present = False
+        for i, row in enumerate(self.cart_list):
             if self.var_pid.get() == row[0]:
-                present = "yes"
+                present = True
+                present_at = i
                 break
-            present_at += 1
 
-        if present == "yes":
+        if present:
             if messagebox.askyesno("Confirm","Product already present\nDo you want to Update|Remove from the Cart List", parent=self.root):
                 if self.var_qty.get() == "0":
                     self.cart_list.pop(present_at)
@@ -340,7 +338,7 @@ class billClass:
     def bill_update(self):
         self.bill_amnt = 0
         self.net_pay = 0
-        self.siscount = 0
+        self.discount = 0
 
         for row in self.cart_list:
             self.bill_amnt = self.bill_amnt + (float(row[2]) * int(row[3]))
@@ -353,12 +351,9 @@ class billClass:
         self.cart_title.config(text=f"Cart \t Total Products: [{str(len(self.cart_list))}]")
 
     def show_cart(self):
-        try:
-            self.cart_table.delete(*self.cart_table.get_children())
-            for row in self.cart_list:
-                self.cart_table.insert('',END,values=row)
-        except Exception as ex:
-            messagebox.showerror("Error",f"Error due to : {str(ex)}")
+        self.cart_table.delete(*self.cart_table.get_children())
+        for row in self.cart_list:
+            self.cart_table.insert('',END,values=row)
 
     def generate_bill(self):
         if self.var_cname.get() == "" or self.var_contact.get() == "":
@@ -374,7 +369,7 @@ class billClass:
         self.bill_bottom()
 
         try:
-            with open(f'bill/{str(self.invoice)}.txt','w') as fp:
+            with open(f'{BILL_DIR}/{str(self.invoice)}.txt','w') as fp:
                 fp.write(self.txt_bill_area.get('1.0',END))
         except Exception as ex:
             messagebox.showerror("Error",f"Error due to : {str(ex)}")
@@ -386,8 +381,8 @@ class billClass:
     def bill_top(self):
         self.invoice = int(time.strftime("%H%M%S")) + int(time.strftime("%d%m%Y"))
         bill_top_temp = f'''
-\t\tXYZ-Inventory
-\t Phone No. 9899459288 , Delhi-110053
+\t\t{BUSINESS_NAME}
+\t Phone No. {BUSINESS_PHONE}, {BUSINESS_ADDR}
 {str("="*46)}
  Customer Name: {self.var_cname.get()}
  Ph. no. : {self.var_contact.get()}
@@ -413,30 +408,30 @@ class billClass:
         con = dbmanager.connection_get()
         cur = con.cursor()
 
-        for row in self.cart_list:
-            pid = row[0]
-            name = row[1]
-            qty = int(row[4]) - int(row[3])
+        try:
+            with con:
+                for row in self.cart_list:
+                    pid = row[0]
+                    name = row[1]
+                    qty = int(row[4]) - int(row[3])
 
-            if int(row[3]) == int(row[4]):
-                status = "Inactive"
+                    if int(row[3]) == int(row[4]):
+                        status = "Inactive"
 
-            if int(row[3]) != int(row[4]):
-                status = "Active"
+                    if int(row[3]) != int(row[4]):
+                        status = "Active"
 
-            price = str(float(row[2]) * int(row[3]))
+                    price = str(float(row[2]) * int(row[3]))
 
-            self.txt_bill_area.insert(END, f"\n{name}\t\t\t{row[3]}\tRs.{price}")
+                    self.txt_bill_area.insert(END, f"\n{name}\t\t\t{row[3]}\tRs.{price}")
 
-            try:
-                with con:
                     cur.execute("update product set qty=?,status=? where pid=?",(
                                 qty,
                                 status,
                                 pid))
-            except sqlite3.Error as e:
-                messagebox.showerror("Sqlite error", e, parent=self.root)
-                return
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
 
         self.show()
 
@@ -467,12 +462,9 @@ class billClass:
 
         messagebox.showinfo("Print", "Please wait while printing", parent=self.root)
 
-        try:
-            new_file = tempfile.mktemp('.txt')
-            open(new_file, 'w').write(self.txt_bill_area.get('1.0', END))
-            os.startfile(new_file, 'print')
-        except Exception as ex:
-            messagebox.showerror("Error", f"Error due to : {str(ex)}")
+        with tempfile.NamedTemporaryFile(suffix=".txt", delete=False, mode="w") as f:
+            f.write(self.txt_bill_area.get("1.0", END))
+            iu.open_file(f.name)
 
 if __name__ == "__main__":
     root = Tk()

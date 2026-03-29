@@ -104,12 +104,7 @@ class employeeClass:
         con = dbmanager.connection_get()
         cur = con.cursor()
 
-        try:
-            cur.execute("select * from employee where eid=?", (self.var_emp_id.get(),))
-        except sqlite3.Error as e:
-            messagebox.showerror("Sqlite error", e, parent=self.root)
-            return
-
+        cur.execute("select * from employee where eid=?", (self.var_emp_id.get(),))
         return cur.fetchone()
 
     def add(self):
@@ -287,15 +282,15 @@ class employeeClass:
         con = dbmanager.connection_get()
         cur = con.cursor()
 
+        if self.var_searchtxt.get() == "":
+            messagebox.showerror("error", "search input should be required", parent=self.root)
+            return
+
         # SQL injection sanitization
         ALLOWED_COLUMS = {"email", "name", "contact"}
         column = self.var_searchby.get().lower()
         if column not in ALLOWED_COLUMS:
             messagebox.showerror("Error", "Invalid search column", parent=self.root)
-            return
-
-        if self.var_searchtxt.get() == "":
-            messagebox.showerror("error", "search input should be required", parent=self.root)
             return
 
         try:

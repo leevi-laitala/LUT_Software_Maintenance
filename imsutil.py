@@ -1,12 +1,22 @@
 import os
-import re
 import time
+import sys
+import subprocess
 
 from tkinter import *
 from tkinter import ttk, messagebox
 from PIL import Image, ImageTk
 
 from config import IMG_DIR, FNT_FORM
+
+def open_file(path: str):
+    match sys.platform:
+        case "win32":
+            os.startfile(path, "print")
+        case "darwin":
+            subprocess.run(["open", path])
+        case _:
+            subprocess.run(["xdg-open", path])
 
 def load_image(root, fname: str, resize: tuple):
     img = None
