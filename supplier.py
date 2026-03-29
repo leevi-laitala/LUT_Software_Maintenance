@@ -115,7 +115,7 @@ class supplierClass:
             return
 
         # Clear table
-        self.tabel.delete(*self.table.get_children())
+        self.table.delete(*self.table.get_children())
         
         # Add fetched data to the table
         for row in rows:
@@ -187,7 +187,7 @@ class supplierClass:
 
     def search(self) -> None:
         if self.var_searchtxt.get() == "":
-            messagebox.showerror("Error","Invoice No. is required", parent=self.root)
+            messagebox.showerror("Error", "Invoice No. is required", parent=self.root)
             return
 
         con = dbmanager.connection_get()

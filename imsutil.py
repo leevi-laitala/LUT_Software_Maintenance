@@ -1,5 +1,6 @@
 import os
 import re
+import time
 
 from tkinter import *
 from tkinter import ttk, messagebox
@@ -43,20 +44,24 @@ def construct_scrollable_table(parent, info: list[tuple]) -> ttk.Treeview:
 
     return table
 
-def add_label(parent, label: str, pos: tuple, bg: str = "white"):
+def add_label(parent, label: str, pos: tuple, size: tuple = (0, 0), bg: str = "white", fg: str = "black"):
     if label == "":
         return
 
-    l = Label(parent, text=label, font=FNT_FORM, bg=bg)
-    l.place(x=pos[0], y=pos[1])
+    l = Label(parent, text=label, font=FNT_FORM, bg=bg, fg=fg)
+
+    if size == (0, 0):
+        l.place(x=pos[0], y=pos[1])
+    else:
+        l.place(x=pos[0], y=pos[1], width=size[0], height=size[1])
 
     return l
 
-def add_entry(parent, label: str, entryvar, pos: tuple, xo: int = 100):
+def add_entry(parent, label: str, entryvar, pos: tuple, xo: int = 100, w: int = 180):
     add_label(parent, label, pos)
 
     e = Entry(parent, textvariable=entryvar, font=FNT_FORM, bg="lightyellow")
-    e.place(x=pos[0] + xo, y=pos[1], width=180)
+    e.place(x=pos[0] + xo, y=pos[1], width=w)
 
     return e
 
@@ -70,10 +75,39 @@ def add_combobox(parent, label: str, entryvar, values: tuple, pos: tuple, xo: in
 
     return c
 
-def add_button(parent, buttontext, callback, color, pos):
+def add_button(parent, buttontext, callback, color, pos, size=(110, 40)):
     b = Button(parent, text=buttontext, command=callback, font=FNT_FORM, 
-               bg=color, fg="white", cursor="hand2")
-    b.place(x=pos[0], y=pos[1], width=110, height=28)
+               bg=color, fg="black", cursor="hand2")
+    b.place(x=pos[0], y=pos[1], width=size[0], height=size[1])
 
     return b
+
+def construct_dashboard_header(parentclass):
+    def update_clock():
+        nonlocal parentclass
+        time_ = time.strftime("%I:%M:%S")
+        date_ = time.strftime("%d-%m-%Y")
+        parentclass.lbl_clock.config(text=f"Welcome to Inventory Management System\t\t Date: {date_}\t\t Time: {time_}")
+        parentclass.lbl_clock.after(200, update_clock)
+
+    parentclass.title_icon = load_image(parentclass.root, "logo.png", None)
+
+    title = Label(parentclass.root, text="Inventory Management System",
+                  image=parentclass.title_icon, compound=LEFT,
+                  font=("times new roman", 40, "bold"), bg="#010c48",
+                  fg="white", anchor="w", padx=20)
+    title.place(x=0, y=0, relwidth=1, height=70)
+
+    # Logout button
+    btn_logout = Button(parentclass.root, text="Logout",
+                        font=("times new roman", 15, "bold"), bg="yellow",
+                        cursor="hand2")
+    btn_logout.place(x=1150, y=10, height=50, width=150)
+
+    # Clock
+    parentclass.lbl_clock = Label(parentclass.root, font=("times new roman", 15),
+                                  bg="#4d636d", fg="white")
+    parentclass.lbl_clock.place(x=0, y=70, relwidth=1, height=30)
+
+    update_clock()
 

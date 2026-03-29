@@ -47,12 +47,8 @@ class employeeClass:
                             ("Select", "Email", "Name", "Contact"),
                             (-90, 10))
 
+        _ = iu.add_button(search_frame, "Search", self.search, "#4caf50", (410, 9))
         _ = iu.add_entry(search_frame, "", self.var_searchtxt, (100, 10))
-
-        btn_search = Button(search_frame, command=self.search, text="Search", 
-                            font=FNT_FORM, bg="#4caf50", 
-                            fg="white", cursor="hand2")
-        btn_search.place(x=410, y=9, width=150, height=30)
 
     def _win_construct_form(self):
         _ = Label(self.root, text="Employee Details", font=FNT_FORM, 
@@ -99,16 +95,21 @@ class employeeClass:
             ("salary", "Salary", 100),
         ]
 
-        self.EmployeeTable = iu.construct_scrollable_table(emp_frame, items)
+        self.table = iu.construct_scrollable_table(emp_frame, items)
 
-        self.EmployeeTable.pack(fill=BOTH, expand=1)
-        self.EmployeeTable.bind("<ButtonRelease-1>", self.get_data)
+        self.table.pack(fill=BOTH, expand=1)
+        self.table.bind("<ButtonRelease-1>", self.get_data)
 
     def _fetch_eid(self):
         con = dbmanager.connection_get()
         cur = con.cursor()
 
-        cur.execute("select * from employee where eid=?", (self.var_emp_id.get(),))
+        try:
+            cur.execute("select * from employee where eid=?", (self.var_emp_id.get(),))
+        except sqlite3.Error as e:
+            messagebox.showerror("Sqlite error", e, parent=self.root)
+            return
+
         return cur.fetchone()
 
     def add(self):
@@ -166,14 +167,14 @@ class employeeClass:
             messagebox.showerror("Sqlite error", e, parent=self.root)
             return
 
-        self.EmployeeTable.delete(*self.EmployeeTable.get_children())
+        self.table.delete(*self.table.get_children())
 
         for row in rows:
-            self.EmployeeTable.insert('', END, values=row)
+            self.table.insert('', END, values=row)
 
     def get_data(self, ev):
-        f = self.EmployeeTable.focus()
-        content = (self.EmployeeTable.item(f))
+        f = self.table.focus()
+        content = (self.table.item(f))
         row = content['values']
 
         if not row:
@@ -293,12 +294,8 @@ class employeeClass:
             messagebox.showerror("Error", "Invalid search column", parent=self.root)
             return
 
-        if self.var_searchby.get() == "Select":
-            messagebox.showerror("Error", "Select Search By option", parent=self.root)
-            return
-
         if self.var_searchtxt.get() == "":
-            messagebox.showerror("Error", "Search input should be required", parent=self.root)
+            messagebox.showerror("error", "search input should be required", parent=self.root)
             return
 
         try:
@@ -310,15 +307,15 @@ class employeeClass:
             return
 
         if len(rows) == 0:
-            messagebox.showerror("Error", "No record found!!!", parent=self.root)
+            messagebox.showerror("Error", "No record found", parent=self.root)
             return
 
-        self.EmployeeTable.delete(*self.EmployeeTable.get_children())
+        self.table.delete(*self.table.get_children())
 
         for row in rows:
-            self.EmployeeTable.insert('', END, values=row)
+            self.table.insert('', END, values=row)
 
-if __name__=="__main__":
+if __name__ == "__main__":
     root = Tk()
     obj = employeeClass(root)
     root.mainloop()

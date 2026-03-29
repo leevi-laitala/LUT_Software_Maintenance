@@ -28,29 +28,9 @@ class IMS:
         self.root.resizable(False, False)
         self.root.config(bg="white")
 
-        self._win_construct_title()
+        iu.construct_dashboard_header(self)
         self._win_construct_leftmenu()
         self._win_construct_middlelabels()
-
-    def _win_construct_title(self):
-        self.title_icon = iu.load_image(self.root, "logo.png", None)
-
-        title = Label(self.root, text="Inventory Management System",
-                      image=self.title_icon, compound=LEFT,
-                      font=("times new roman", 40, "bold"), bg="#010c48",
-                      fg="white", anchor="w", padx=20)
-        title.place(x=0, y=0, relwidth=1, height=70)
-
-        # Logout button
-        btn_logout = Button(self.root, text="Logout",
-                            font=("times new roman", 15, "bold"), bg="yellow",
-                            cursor="hand2")
-        btn_logout.place(x=1150, y=10, height=50, width=150)
-
-        # Clock
-        self.lbl_clock = Label(self.root, font=("times new roman", 15),
-                               bg="#4d636d", fg="white")
-        self.lbl_clock.place(x=0, y=70, relwidth=1, height=30)
 
     def _win_construct_leftmenu(self):
         self.img_menu_logo = iu.load_image(self.root, "menu.png", (200, 200))
@@ -157,12 +137,6 @@ class IMS:
 
         bill = len(os.listdir(BILL_DIR))
         self.lbl_sales.config(text=f"Total Sales\n[ {bill} ]")
-
-        time_ = time.strftime("%I:%M:%S")
-        date_ = time.strftime("%d-%m-%Y")
-        self.lbl_clock.config(text=f"Welcome to Inventory Management System\t\t Date: {date_}\t\t Time: {time_}")
-
-        self.lbl_clock.after(200, self.update_content)
 
 if __name__ == "__main__":
     root = Tk()

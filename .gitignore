@@ -1,5 +1,7 @@
 __pycache__/
 venv/
 runner/
+bill/
 .DS_Store
 ims.db
+ims.db.bak
