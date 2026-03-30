@@ -287,9 +287,13 @@ class employeeClass:
             return
 
         # SQL injection sanitization
-        ALLOWED_COLUMS = {"email", "name", "contact"}
-        column = self.var_searchby.get().lower()
-        if column not in ALLOWED_COLUMS:
+        #ALLOWED_COLUMNS = {"email", "name", "contact"}
+        #column = self.var_searchby.get().lower()
+        #if column not in ALLOWED_COLUMNS:
+        #    messagebox.showerror("Error", "Invalid search column", parent=self.root)
+        #    return
+
+        if not is_valid_search_column(self.var_searchby.get(), {"email", "name", "contact"}):
             messagebox.showerror("Error", "Invalid search column", parent=self.root)
             return
 

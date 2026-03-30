@@ -9,6 +9,27 @@ from PIL import Image, ImageTk
 
 from config import IMG_DIR, FNT_FORM
 
+def calculate_totals(cart_list: list, total_discount: int):
+    bill_amnt = 0
+    for _, _, price, qty, disc, _ in cart_list:
+        # Calculate discount per-product-basis
+        bill_amnt += (float(price) * int(qty)) * (1 - int(disc) / 100)
+
+    discount = bill_amnt * (total_discount / 100)
+    net_pay = bill_amnt - discount
+
+    return round(bill_amnt, 2), round(discount, 2), round(net_pay, 2)
+
+def is_valid_search_column(column, allowed_columns):
+    match = False
+
+    for c in allowed_columns:
+        if c.lower() == column.lower():
+            match = True
+            break
+
+    return match
+
 def open_file(path: str):
     match sys.platform:
         case "win32":
@@ -56,7 +77,7 @@ def construct_scrollable_table(parent, info: list[tuple]) -> ttk.Treeview:
 
 def add_label(parent, label: str, pos: tuple, size: tuple = (0, 0), bg: str = "white", fg: str = "black"):
     if label == "":
-        return
+        return None
 
     l = Label(parent, text=label, font=FNT_FORM, bg=bg, fg=fg)
 

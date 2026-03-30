@@ -11,3 +11,6 @@ BUSINESS_ADDR = "Delhi-110053"
 
 FNT_FORM = ("goudy old style", 15)
 
+DEFAULT_DISCOUNT = 0 # Per-item. Percent
+DEFAULT_TOTAL_DISCOUNT = 5 # Total bill. Percent
+

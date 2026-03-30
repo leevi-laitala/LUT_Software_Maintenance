@@ -7,7 +7,7 @@ import time
 import os
 import tempfile
 
-from config import BILL_DIR, BUSINESS_NAME, BUSINESS_ADDR, BUSINESS_PHONE
+from config import BILL_DIR, BUSINESS_NAME, BUSINESS_ADDR, BUSINESS_PHONE, DEFAULT_DISCOUNT, DEFAULT_TOTAL_DISCOUNT
 
 import imsutil as iu
 import dbmanager
@@ -25,6 +25,9 @@ class billClass:
         self.var_price = StringVar()
         self.var_qty = StringVar()
         self.var_stock = StringVar()
+        self.var_discount = StringVar()
+        self.var_total_discount = StringVar()
+        self.var_total_discount.set(f"{DEFAULT_TOTAL_DISCOUNT}")
 
         self._init_window(root)
 
@@ -147,10 +150,11 @@ class billClass:
         self.cart_title.pack(side=TOP, fill=X)
 
         table = [
-            ("pid", "P ID", 40),
-            ("name", "Name", 100),
-            ("price", "Price", 90),
-            ("qty", "Quantity", 30)
+            ("pid", "P ID", 25),
+            ("name", "Name", 80),
+            ("price", "Price", 40),
+            ("qty", "Qty", 40),
+            ("disc", "Disc", 40)
         ]
 
         self.cart_table = iu.construct_scrollable_table(cart_frame, table)
@@ -164,11 +168,14 @@ class billClass:
         _ = iu.add_label(addcart_frame, "Product Name", (5, 5))
         _ = iu.add_entry(addcart_frame, "", self.var_pname, (-95, 35))
 
-        _ = iu.add_label(addcart_frame, "Price Per Qty", (200, 5))
-        _ = iu.add_entry(addcart_frame, "", self.var_price, (100, 35))
+        _ = iu.add_label(addcart_frame, "Price/Qty", (280, 5))
+        _ = iu.add_entry(addcart_frame, "", self.var_price, (180, 35), w=120)
 
-        _ = iu.add_label(addcart_frame, "Quantity", (390, 5))
-        _ = iu.add_entry(addcart_frame, "", self.var_qty, (290, 35), w=120)
+        _ = iu.add_label(addcart_frame, "Qty", (190, 5))
+        _ = iu.add_entry(addcart_frame, "", self.var_qty, (90, 35), w=80)
+
+        _ = iu.add_label(addcart_frame, "Discount (%)", (410, 5))
+        _ = iu.add_entry(addcart_frame, "", self.var_discount, (310, 35), w=100)
 
         self.lbl_instock = iu.add_label(addcart_frame, "In Stock", (5, 70))
 
@@ -198,8 +205,9 @@ class billClass:
         self.lbl_amnt = iu.add_label(bill_menu_frame, "Bill Amount\n[0]", (2, 5),
                                      (120, 70), "#3f51b5", "white")
 
-        _ = iu.add_label(bill_menu_frame, "Discount\n[5%]", (124, 5),
-                         (120, 70), "#8bc34a", "white")
+        _ = iu.add_label(bill_menu_frame, f"Total Disc.",
+                         (124, 5))
+        _ = iu.add_entry(bill_menu_frame, "", self.var_total_discount, (124, 40), xo=0, w=100)
 
         self.lbl_net_pay = iu.add_label(bill_menu_frame, "Net Pay\n[0]", (246, 5),
                                         (160, 70), "#607d8b", "white")
@@ -282,6 +290,7 @@ class billClass:
         self.lbl_instock.config(text=f"In Stock [{str(row[3])}]")
         self.var_stock.set(row[3])
         self.var_qty.set('1')
+        self.var_discount.set(f"{DEFAULT_DISCOUNT}")
     
     def get_data_cart(self,ev):
         f = self.cart_table.focus()
@@ -295,9 +304,11 @@ class billClass:
         self.var_pname.set(row[1])
         self.var_price.set(row[2])
         self.var_qty.set(row[3])
-        self.lbl_instock.config(text=f"In Stock [{str(row[4])}]")
-        self.var_stock.set(row[4])
+        self.lbl_instock.config(text=f"In Stock [{str(row[5])}]")
+        self.var_discount.set(row[4])
         
+        self.var_stock.set(row[5])
+
     def add_update_cart(self):
         if self.var_pid.get() == "":
             messagebox.showerror("Error", "Please select product from the list", parent=self.root)
@@ -310,9 +321,14 @@ class billClass:
         if int(self.var_qty.get()) > int(self.var_stock.get()):
             messagebox.showerror("Error", "Invalid Quantity", parent=self.root)
             return
+        
+        if int(self.var_discount.get()) < 0:
+            messagebox.showerror("Error", "Invalid discount", parent=self.root)
+            return
 
-        price_cal=self.var_price.get()
-        cart_data=[self.var_pid.get(), self.var_pname.get(), price_cal, self.var_qty.get(), self.var_stock.get()]
+        price_cal = self.var_price.get()
+        cart_data = [self.var_pid.get(), self.var_pname.get(), price_cal, 
+                   self.var_qty.get(), self.var_discount.get(), self.var_stock.get()]
 
         present = False
         for i, row in enumerate(self.cart_list):
@@ -329,6 +345,7 @@ class billClass:
                     self.cart_list[present_at][1] = self.var_pname.get()
                     self.cart_list[present_at][2] = self.var_price.get()
                     self.cart_list[present_at][3] = self.var_qty.get()
+                    self.cart_list[present_at][4] = self.var_discount.get()
         else:
             self.cart_list.append(cart_data)
 
@@ -336,19 +353,11 @@ class billClass:
         self.bill_update()
 
     def bill_update(self):
-        self.bill_amnt = 0
-        self.net_pay = 0
-        self.discount = 0
-
-        for row in self.cart_list:
-            self.bill_amnt = self.bill_amnt + (float(row[2]) * int(row[3]))
-
-        self.discount = (self.bill_amnt * 5) / 100
-        self.net_pay = self.bill_amnt - self.discount
+        self.bill_amnt, self.discount, self.net_pay = iu.calculate_totals(self.cart_list, int(self.var_total_discount.get()))
 
         self.lbl_amnt.config(text=f"Bill Amnt\n{str(self.bill_amnt)}")
         self.lbl_net_pay.config(text=f"Net Pay\n{str(self.net_pay)}")
-        self.cart_title.config(text=f"Cart \t Total Products: [{str(len(self.cart_list))}]")
+        self.cart_title.config(text=f"Cart - Total Products: [{str(len(self.cart_list))}]")
 
     def show_cart(self):
         self.cart_table.delete(*self.cart_table.get_children())
@@ -388,7 +397,7 @@ class billClass:
  Ph. no. : {self.var_contact.get()}
  Bill No. {str(self.invoice)}\t\t\tDate: {str(time.strftime("%d/%m/%Y"))}
 {str("="*46)}
- Product Name\t\t\tQTY\tPrice
+ Product Name\t\t\tQTY\tDisc%\tPrice
 {str("="*46)}
 '''
         self.txt_bill_area.delete('1.0', END)
@@ -397,9 +406,9 @@ class billClass:
     def bill_bottom(self):
         bill_bottom_temp = f'''
 {str("="*46)}
- Bill Amount\t\t\t\tRs.{self.bill_amnt}
- Discount\t\t\t\tRs.{self.discount}
- Net Pay\t\t\t\tRs.{self.net_pay}
+ Bill Amount\t\t\t\t\tRs.{round(self.bill_amnt, 2)}
+ Total Discount\t\t\t\t{self.var_total_discount.get()}\tRs.{round(self.discount, 2)}
+ Net Pay\t\t\t\t\tRs.{round(self.net_pay, 2)}
 {str("="*46)}\n
 '''
         self.txt_bill_area.insert(END, bill_bottom_temp)
@@ -410,23 +419,17 @@ class billClass:
 
         try:
             with con:
-                for row in self.cart_list:
-                    pid = row[0]
-                    name = row[1]
-                    qty = int(row[4]) - int(row[3])
+                for pid, name, price, qty, disc, stock in self.cart_list:
+                    new_stock_qty = int(stock) - int(qty)
 
-                    if int(row[3]) == int(row[4]):
-                        status = "Inactive"
+                    status = "Inactive" if int(new_stock_qty) == int(stock) else "Active"
 
-                    if int(row[3]) != int(row[4]):
-                        status = "Active"
+                    price = str(float(price) * int(qty) * (1 - int(disc) / 100))
 
-                    price = str(float(row[2]) * int(row[3]))
-
-                    self.txt_bill_area.insert(END, f"\n{name}\t\t\t{row[3]}\tRs.{price}")
+                    self.txt_bill_area.insert(END, f"\n {name}\t\t\t{qty}\t{disc}\tRs.{price}")
 
                     cur.execute("update product set qty=?,status=? where pid=?",(
-                                qty,
+                                new_stock_qty,
                                 status,
                                 pid))
         except sqlite3.Error as e:
@@ -440,6 +443,7 @@ class billClass:
         self.var_pname.set("")
         self.var_price.set("")
         self.var_qty.set("")
+        self.var_discount.set("")
         self.lbl_instock.config(text=f"In Stock")
         self.var_stock.set("")
 
@@ -454,6 +458,7 @@ class billClass:
         self.txt_bill_area.delete('1.0', END)
         self.cart_title.config(text=f"Cart \t Total Products: [0]")
         self.var_search.set("")
+        self.var_total_discount.set(f"{DEFAULT_TOTAL_DISCOUNT}")
 
     def print_bill(self):
         if self.chk_print != 1:
